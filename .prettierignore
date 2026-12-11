@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+.serena/
+.skill-logs/
+package-lock.json

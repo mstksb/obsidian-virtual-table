@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+.serena/
+.skill-logs/
+.DS_Store
+*.log

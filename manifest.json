@@ -1,0 +1,9 @@
+{
+  "id": "virtual-table",
+  "name": "Virtual Table",
+  "version": "0.1.0",
+  "minAppVersion": "1.14.4",
+  "description": "A table plugin for Obsidian.",
+  "author": "mstksb",
+  "isDesktopOnly": true
+}
