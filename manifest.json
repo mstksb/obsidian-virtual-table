@@ -3,7 +3,7 @@
   "name": "Virtual Table",
   "version": "0.1.0",
   "minAppVersion": "1.14.4",
-  "description": "A table plugin for Obsidian.",
+  "description": "Create interactive tables from Markdown headings in your notes.",
   "author": "mstksb",
   "isDesktopOnly": true
 }

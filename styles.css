@@ -1,1 +1,308 @@
-/* Virtual Table plugin styles. */
+.virtual-table-view {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+.virtual-table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5em;
+  padding-block-end: 0.5em;
+}
+
+.virtual-table-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  margin-inline-end: auto;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.virtual-table-toolbar-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.virtual-table-clear-buttons {
+  flex-wrap: wrap;
+}
+
+.virtual-table-status {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.virtual-table-row-count {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .virtual-table-refresh {
+    transition: transform 120ms ease-out;
+  }
+
+  .virtual-table-refresh:active {
+    transform: translateY(1px) scale(0.96);
+  }
+}
+
+.virtual-table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.virtual-table-scroll > table {
+  width: max-content;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.virtual-table-scroll > table > tbody {
+  user-select: text;
+}
+
+.virtual-table-scroll > table > :is(thead, tbody) > tr > :is(th, td) {
+  --virtual-table-cell-max-width: var(--virtual-table-column-width, 18em);
+  box-sizing: border-box;
+  inline-size: var(--virtual-table-column-width, auto);
+  min-inline-size: var(--virtual-table-column-width, auto);
+  max-inline-size: var(--virtual-table-cell-max-width);
+  overflow-wrap: anywhere;
+  border-block-start-width: 0;
+  border-inline-start-width: 0;
+}
+
+.virtual-table-scroll :is(th, td) {
+  padding: 0.5em 0.75em;
+  border: 1px solid var(--background-modifier-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.virtual-table-scroll > table > :is(thead, tbody) > tr > :nth-child(-n + 2) {
+  position: sticky;
+  z-index: 1;
+}
+
+.virtual-table-scroll > table > tbody > tr > :nth-child(-n + 2) {
+  background-color: var(--background-primary);
+  background-color: color-mix(in srgb, var(--background-primary) 95%, var(--interactive-accent));
+}
+
+.virtual-table-scroll > table > :is(thead, tbody) > tr > :first-child {
+  inset-inline-start: 0;
+  border-inline-start-width: 1px;
+  text-align: end;
+}
+
+.virtual-table-scroll > table > :is(thead, tbody) > tr > :nth-child(2) {
+  inset-inline-start: var(--virtual-table-number-width, 0px);
+  border-inline-end-width: 3px;
+}
+
+.virtual-table-scroll > table > thead > tr > th {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: 0;
+  border-block-start-width: 1px;
+  border-block-end-width: 3px;
+  background-color: var(--background-secondary);
+  background-color: color-mix(in srgb, var(--background-secondary) 92%, var(--interactive-accent));
+}
+
+.virtual-table-scroll > table > thead > tr > th:nth-child(-n + 2) {
+  z-index: 3;
+}
+
+.virtual-table-column-resize {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-end: -1px;
+  inline-size: 0.55em;
+  border-inline-end: 2px solid transparent;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.virtual-table-scroll > table > thead > tr > th:nth-child(2) > .virtual-table-column-resize {
+  inset-inline-end: -3px;
+}
+
+.virtual-table-column-resize:is(:hover, .is-resizing) {
+  border-inline-end-color: var(--interactive-accent);
+}
+
+.virtual-table-scroll.is-saving-column-state .virtual-table-column-resize {
+  pointer-events: none;
+}
+
+.virtual-table-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35em;
+}
+
+.virtual-table-scroll .virtual-table-sort {
+  display: inline-flex;
+  height: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  align-items: baseline;
+  gap: 0.35em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+  white-space: normal;
+}
+
+.virtual-table-sort-label {
+  min-inline-size: 0;
+}
+
+.virtual-table-sort-label > span {
+  display: block;
+}
+
+.virtual-table-sort::after {
+  color: var(--text-muted);
+  content: '↕';
+}
+
+.virtual-table-sort[data-sort-indicator]::after {
+  color: var(--text-normal);
+  white-space: nowrap;
+  content: attr(data-sort-indicator);
+}
+
+.virtual-table-scroll .virtual-table-filter-button {
+  flex: none;
+  height: auto;
+  padding: 0.25em;
+}
+
+.virtual-table-filter-button svg {
+  width: 1em;
+  height: 1em;
+}
+
+.virtual-table-scroll .virtual-table-filter-open.is-filtering {
+  color: var(--interactive-accent);
+}
+
+.virtual-table-filter-state:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.15em;
+  margin-block-start: 0.2em;
+}
+
+.virtual-table-filter-value {
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: 0.1em 0.35em;
+  border-radius: 0.25em;
+  background: var(--background-modifier-hover);
+  font-size: var(--font-ui-small);
+  font-weight: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.virtual-table-filter-state.is-paused .virtual-table-filter-value {
+  color: var(--text-muted);
+}
+
+.virtual-table-filter-popup {
+  display: grid;
+  gap: 0.5em;
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  inline-size: min(17rem, calc(100vw - 16px));
+  margin: 0;
+  padding: 0.65em;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+  box-shadow: var(--shadow-s);
+  color: var(--text-normal);
+}
+
+.virtual-table-filter-popup:not(:popover-open) {
+  display: none;
+}
+
+.virtual-table-filter-popup label {
+  display: grid;
+  gap: 0.4em;
+}
+
+.virtual-table-filter-popup :is(input, select) {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+.virtual-table-filter-popup input[hidden] {
+  display: none;
+}
+
+.virtual-table-scroll td > :first-child {
+  margin-block-start: 0;
+}
+
+.virtual-table-scroll td > :last-child {
+  margin-block-end: 0;
+}
+
+.virtual-table-source-section > :first-child {
+  margin-block-start: 0;
+}
+
+.virtual-table-source-section > :last-child {
+  margin-block-end: 0;
+}
+
+.virtual-table-source-section + .virtual-table-source-section {
+  margin-block-start: 0.5em;
+}
+
+.virtual-table-source-section img {
+  max-inline-size: min(100%, var(--virtual-table-cell-max-width));
+  max-block-size: 12rem;
+  block-size: auto;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+
+.modal.virtual-table-image-preview {
+  inline-size: max-content;
+  max-inline-size: 90vw;
+}
+
+.virtual-table-image-preview img {
+  display: block;
+  max-inline-size: min(100%, 80vw);
+  max-block-size: 75vh;
+  block-size: auto;
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+.virtual-table-scroll .virtual-table-jump-target {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -2px;
+}
