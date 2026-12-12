@@ -1,23 +1,79 @@
 # Virtual Table
 
-Virtual Table is an Obsidian plugin in early development. The current source builds an installable plugin shell. The scope of table functionality is still being defined.
+Virtual Table turns Markdown headings and their contents into an interactive table in Obsidian. Use it to compare entries in a note, then jump from a table cell back to the source text.
 
-## Build
+## Requirements
 
-Use Node.js 24 and npm:
+Desktop Obsidian 1.14.4 or later.
 
-```sh
-npm ci --ignore-scripts
-npm run check
+## Installation
+
+To install a local build, place `main.js`, `manifest.json`, and `styles.css` in `<vault>/.obsidian/plugins/virtual-table/`. Enable **Virtual Table** under **Settings → Community plugins**. After replacing an installed build, disable and re-enable the plugin. See [Development](docs/development.md) for local build instructions.
+
+## Quick start
+
+Copy this example into a Markdown note.
+
+```markdown
+> [!vt-Room-comparison]-
+>
+> - ItemHeaderIdentification: easy
+>   - HeaderLevel: 2
+> - ColumnIdentification: level-glob
+>   - 3:*
+>   - 4:Price*
+
+## Meeting room
+
+### Details
+
+Whiteboard and projector.
+
+#### Price
+
+$20 per hour
+
+### Capacity
+
+12 people
+
+## Reading room
+
+### Details
+
+Quiet room with individual desks.
+
+### Capacity
+
+8 people
 ```
 
-The plugin has an initial compatibility setting of Obsidian 1.14.4 or later on desktop. Build output is written to `dist/virtual-table/`. See [Development](docs/development.md) for local installation.
+In editing mode, place the cursor at or below the `vt-` callout and run **Open table at cursor** from the command palette. The table opens in a separate tab.
+
+## Configure rows and columns
+
+- The first `vt-` callout defines a table for the rest of the note. Use a name without spaces after `vt-`.
+- `HeaderLevel` selects the heading level that starts each row. In the example, each level-two heading is an item.
+- `ColumnIdentification: level-glob` selects headings by level and title. Each rule has the form `level:pattern`, where `*` matches any number of characters. Matching is case-sensitive, and a heading qualifies if it matches any of the rules. To include every heading one level below an item, omit `ColumnIdentification`.
+- A column is identified by its full heading path within an item. The example has a **Details → Price** column because **Price** is nested under **Details**. The corresponding cell is empty for the reading room.
+
+## Use the table
+
+- Click a column title to cycle through ascending, descending, and unsorted. Shift-click to add a lower-priority sort column. Drag the right edge of a column heading to change its width, or double-click the edge to restore automatic width.
+- Use the filter button in a column heading to choose **Contains text**, **Has value**, or **Is empty**. When multiple filters are active, rows must match all of them.
+- Click **Refresh** to read the source note again, including unsaved edits when the note is open in editing mode. Click **Save state** to write column widths, sort order, and filters back to the source callout under `ColumnState`. The table restores those settings when opened again. The clear buttons reset the table view. Click **Save state** afterward to persist the reset.
+- Right-click a source location and choose **Jump to table**, or right-click a table cell and choose **Jump to source note**. The **Jump between note and table** command is also available.
+- Click a cell image to open a larger preview. Press Esc to close it. Remote images embedded in a note may be loaded when Obsidian displays them in the table or preview.
+
+## License
+
+Virtual Table is licensed under `GPL-3.0-only`. See [LICENSE](LICENSE) for the full terms. Release builds carry the license text and a link to the tagged source in `main.js`.
 
 ## Documentation and updates
 
-| Document                           | Purpose and when to update it                                                                                          |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| [README.md](README.md)             | Project overview and build entry point. Update when project status, build instructions, or documentation links change. |
-| [Development](docs/development.md) | Build and local installation instructions. Update when commands or output paths change.                                |
-| [Changelog](CHANGELOG.md)          | Public release history. Update when preparing a release.                                                               |
-| [AGENTS.md](AGENTS.md)             | Project-specific contributor instructions. Update when development practices change.                                   |
+| Document                           | Purpose and when to update it                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [README.md](README.md)             | Installation, quick start, and usage. Update when plugin behavior or setup changes.                       |
+| [Development](docs/development.md) | Build, verification, and release procedures. Update when commands, output paths, or release steps change. |
+| [Changelog](CHANGELOG.md)          | User-visible changes and release notes. Update before preparing a release.                                |
+| [AGENTS.md](AGENTS.md)             | Project-specific contributor instructions. Update when development practices change.                      |
