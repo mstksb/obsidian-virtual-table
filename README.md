@@ -2,6 +2,8 @@
 
 Virtual Table turns Markdown headings and their contents into an interactive table in Obsidian. Use it to compare entries in a note, then jump from a table cell back to the source text.
 
+> **Beta.** Releases may introduce backward-incompatible changes to the Markdown structure and saved Callout settings used by Virtual Table. Existing notes or settings may require manual migration when updating.
+
 ## Requirements
 
 Desktop Obsidian 1.14.4 or later.
