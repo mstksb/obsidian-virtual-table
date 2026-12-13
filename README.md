@@ -1,8 +1,36 @@
 # Virtual Table
 
+![A room comparison note on the left and its table on the right. Red boxes and an arrow connect the Cedar room details to the matching cell.](assets/demos/note-and-table.png)
+
 Virtual Table turns Markdown headings and their contents into an interactive table in Obsidian. Use it to compare entries in a note, then jump from a table cell back to the source text.
 
 > **Beta.** Releases may introduce backward-incompatible changes to the Markdown structure and saved Callout settings used by Virtual Table. Existing notes or settings may require manual migration when updating.
+
+## See it in action
+
+### Turn repeated headings into a table
+
+In this note, each `##` heading starts a room row. The repeated `###` headings become the **Details**, **Capacity**, and **Rate** columns. Run **Open table at cursor** to see the same lists, bold text, and internal links inside the cells.
+
+![Repeated room headings become rows and columns, with Markdown formatting preserved in the cells](assets/demos/headings-to-table.gif)
+
+### Jump between the note and the table
+
+Right-click text in the note and choose **Jump to table** to find its cell. In the table, choose **Jump to source note** to return to the matching text. The note and the table can stay open side by side in Obsidian.
+
+![The Whiteboard text is selected in the note and the corresponding table cell is outlined during a round trip](assets/demos/jump-between-note-and-table.gif)
+
+### Sort, filter, and resize columns
+
+Click **Capacity** to sort rooms by size. Open the **Details** filter and enter `projector` to show only matching rooms. Drag the right edge of **Details** to give the text more room.
+
+![Sorting by capacity, filtering for projector, and widening the Details column](assets/demos/sort-filter-resize.gif)
+
+### Save the table settings in the note
+
+Click **Save state** to write the current widths, sort order, and filters into the note's `ColumnState` block. Open the table again to restore those settings.
+
+![Saving settings writes a ColumnState block to the note. Reopening the table restores the width, sort order, and filter.](assets/demos/save-state-in-note.gif)
 
 ## Requirements
 
