@@ -95,6 +95,10 @@ In editing mode, place the cursor at or below the `vt-` callout and run **Open t
 - Right-click a source location and choose **Jump to table**, or right-click a table cell and choose **Jump to source note**. The **Jump between note and table** command is also available.
 - Click a cell image to open a larger preview. Press Esc to close it. Remote images embedded in a note may be loaded when Obsidian displays them in the table or preview.
 
+## Support development
+
+If you find this plugin useful, you can [support its development on GitHub Sponsors](https://github.com/sponsors/mstksb).
+
 ## License
 
 Virtual Table is licensed under `GPL-3.0-only`. See [LICENSE](LICENSE) for the full terms. Release builds carry the license text and a link to the tagged source in `main.js`.
