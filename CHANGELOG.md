@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.2]
+
+### Added
+
+- Link to GitHub Sponsors from the README and Obsidian's plugin details.
+
 ## [0.1.1]
 
 ### Added

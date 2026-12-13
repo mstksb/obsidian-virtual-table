@@ -1,7 +1,7 @@
 {
   "id": "virtual-table",
   "name": "Virtual Table",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "minAppVersion": "1.14.4",
   "description": "Create interactive tables from Markdown headings in your notes.",
   "author": "mstksb",
