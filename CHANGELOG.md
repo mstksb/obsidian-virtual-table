@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.1.1]
+
+### Added
+
+- Add an annotated screenshot and four animated walkthroughs to the README covering table creation, navigation, column controls, and saving settings.
+
+### Changed
+
+- Reuse text matching when restoring a selection in a table cell, and skip heading parsing when saving column settings.
+- Simplify column controls and the way the table tracks a save in progress. Existing Callouts, saved settings, and command IDs still work.
+
+### Fixed
+
+- Use the standard caret-position API to locate clicks in Reading View and table cells.
+- Keep the sticky headings and columns tinted while declaring each background color once per CSS rule.
+
 ## [0.1.0]
 
 ### Added

@@ -144,25 +144,15 @@ function addColumnResize(
   };
 }
 
-export function createColumnControls(
-  columns: ColumnHeading[],
-  body: HTMLTableSectionElement,
+type FilterPopupColumn = Pick<ColumnHeading, 'key' | 'label'> & { open: HTMLButtonElement };
+
+function createFilterPopup(
   host: HTMLElement,
-  result: HTMLElement,
   scroll: HTMLElement,
   component: Component,
-  updateState: (state: TableDisplayState) => void,
-  savedWidths: ReadonlyMap<ColumnKey, number> | undefined,
-): (state: TableDisplayState) => void {
-  const rows = Array.from(body.rows);
-  let state: TableDisplayState = { filters: new Map() };
-  const setFilter = (key: ColumnKey, filter?: ColumnFilter) => {
-    const filters = new Map(state.filters);
-    if (filter) filters.set(key, filter);
-    else filters.delete(key);
-    updateState({ ...state, filters });
-  };
-
+  getFilter: (key: ColumnKey) => ColumnFilter | undefined,
+  setFilter: (key: ColumnKey, filter?: ColumnFilter) => void,
+) {
   const popup = host.createDiv({
     cls: 'virtual-table-filter-popup',
     attr: { popover: 'auto', role: 'dialog', 'aria-label': 'Column filter' },
@@ -183,6 +173,129 @@ export function createColumnControls(
     },
   });
 
+  let editing: FilterPopupColumn | undefined;
+  let editingEnabled = true;
+
+  const positionPopup = () => {
+    if (!editing || !popup.matches(':popover-open')) return;
+    const anchor = editing.open.getBoundingClientRect();
+    const viewport = popup.ownerDocument.documentElement;
+    const left = Math.max(8, Math.min(anchor.left, viewport.clientWidth - popup.offsetWidth - 8));
+    const below = anchor.bottom + 6;
+    const above = anchor.top - popup.offsetHeight - 6;
+    const top =
+      below + popup.offsetHeight <= viewport.clientHeight - 8 ? below : Math.max(8, above);
+    popup.style.left = `${left}px`;
+    popup.style.top = `${top}px`;
+  };
+
+  const toggleFor = (heading: FilterPopupColumn) => {
+    const alreadyOpen = popup.matches(':popover-open');
+    if (alreadyOpen && editing === heading) {
+      popup.hidePopover();
+      return;
+    }
+
+    editing?.open.setAttribute('aria-expanded', 'false');
+    editing = heading;
+    title.setText(`Filter ${heading.label}`);
+    const filter = getFilter(heading.key);
+    editingEnabled = filter?.enabled ?? true;
+    mode.value = filter?.type ?? 'text';
+    search.value = filter?.type === 'text' ? filter.text : '';
+    search.hidden = mode.value !== 'text';
+    if (!alreadyOpen) popup.showPopover();
+    heading.open.setAttribute('aria-expanded', 'true');
+    positionPopup();
+    if (search.hidden) {
+      mode.focus();
+    } else {
+      search.focus();
+      search.select();
+    }
+  };
+
+  const applyEditingFilter = () => {
+    if (!editing) return;
+    const type = mode.value;
+    const enabled = getFilter(editing.key)?.enabled ?? editingEnabled;
+    editingEnabled = enabled;
+    if (type === 'present' || type === 'empty') {
+      setFilter(editing.key, { type, enabled });
+    } else {
+      const text = search.value.trim();
+      setFilter(editing.key, text ? { type: 'text', text, enabled } : undefined);
+    }
+  };
+  component.registerDomEvent(mode, 'change', () => {
+    search.hidden = mode.value !== 'text';
+    applyEditingFilter();
+    if (!search.hidden) search.focus();
+  });
+  component.registerDomEvent(search, 'input', applyEditingFilter);
+  component.registerDomEvent(popup, 'keydown', (event) => {
+    if (event.key !== 'Escape' || event.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    popup.hidePopover();
+    editing?.open.focus();
+  });
+  component.registerDomEvent(search, 'keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    popup.hidePopover();
+    editing?.open.focus();
+  });
+  component.registerDomEvent(popup, 'toggle', () => {
+    if (popup.matches(':popover-open')) return;
+    editing?.open.setAttribute('aria-expanded', 'false');
+    editing = undefined;
+  });
+  component.registerDomEvent(scroll, 'scroll', positionPopup);
+  component.registerDomEvent(scroll.win, 'resize', positionPopup);
+
+  return {
+    toggleFor,
+    position: positionPopup,
+    closeFor(heading: FilterPopupColumn) {
+      if (editing === heading) popup.hidePopover();
+    },
+    setDisabled(disabled: boolean) {
+      mode.disabled = disabled;
+      search.disabled = disabled;
+      if (disabled && popup.matches(':popover-open')) popup.hidePopover();
+    },
+  };
+}
+
+export function createColumnControls(
+  columns: ColumnHeading[],
+  body: HTMLTableSectionElement,
+  host: HTMLElement,
+  result: HTMLElement,
+  scroll: HTMLElement,
+  component: Component,
+  updateState: (state: TableDisplayState) => void,
+  savedWidths: ReadonlyMap<ColumnKey, number> | undefined,
+): (state: TableDisplayState, saving: boolean) => void {
+  const rows = Array.from(body.rows);
+  let state: TableDisplayState = { filters: new Map() };
+  let saving = false;
+  const setFilter = (key: ColumnKey, filter?: ColumnFilter) => {
+    const filters = new Map(state.filters);
+    if (filter) filters.set(key, filter);
+    else filters.delete(key);
+    updateState({ ...state, filters });
+  };
+
+  const filterPopup = createFilterPopup(
+    host,
+    scroll,
+    component,
+    (key) => state.filters.get(key),
+    setFilter,
+  );
+
   const headings = columns.map((column, index) => {
     const property = `--virtual-table-width-${index}`;
     for (const cell of [column.cell, ...rows.map((row) => row.cells[index])]) {
@@ -195,7 +308,7 @@ export function createColumnControls(
         else scroll.style.setProperty(property, `${width}px`);
       },
       (width) => {
-        if (scroll.hasClass('is-saving-column-state')) return;
+        if (saving) return;
         const columnWidthChanges = new Map(state.columnWidthChanges);
         if (width === (savedWidths?.get(column.key) ?? null)) columnWidthChanges.delete(column.key);
         else columnWidthChanges.set(column.key, width);
@@ -222,22 +335,6 @@ export function createColumnControls(
     const clear = createFilterButton(filterState, 'clear', 'x', `Clear filter for ${column.label}`);
     return { ...column, applyWidth, open, state: filterState, value, toggle, clear };
   });
-  let editing: (typeof headings)[number] | undefined;
-  let editingEnabled = true;
-
-  const positionPopup = () => {
-    if (!editing || !popup.matches(':popover-open')) return;
-    const anchor = editing.open.getBoundingClientRect();
-    const viewport = popup.ownerDocument.documentElement;
-    const left = Math.max(8, Math.min(anchor.left, viewport.clientWidth - popup.offsetWidth - 8));
-    const below = anchor.bottom + 6;
-    const above = anchor.top - popup.offsetHeight - 6;
-    const top =
-      below + popup.offsetHeight <= viewport.clientHeight - 8 ? below : Math.max(8, above);
-    popup.style.left = `${left}px`;
-    popup.style.top = `${top}px`;
-  };
-
   const applyFilters = () => {
     const active: { index: number; filter: ColumnFilter }[] = [];
     for (const [index, heading] of headings.entries()) {
@@ -275,12 +372,12 @@ export function createColumnControls(
       visible += Number(matches);
     }
     result.setText(active.length ? `${visible} / ${rows.length} rows` : `${rows.length} rows`);
-    positionPopup();
+    filterPopup.position();
   };
 
   for (const heading of headings) {
     component.registerDomEvent(heading.sortButton, 'click', (event) => {
-      if (scroll.hasClass('is-saving-column-state')) return;
+      if (saving) return;
       const sort = [...(state.sort ?? [])];
       const index = sort.findIndex(({ column }) => column === heading.key);
       const direction = sort[index]?.direction;
@@ -297,31 +394,7 @@ export function createColumnControls(
       else sort[index] = next;
       updateState({ ...state, sort });
     });
-    component.registerDomEvent(heading.open, 'click', () => {
-      const alreadyOpen = popup.matches(':popover-open');
-      if (alreadyOpen && editing === heading) {
-        popup.hidePopover();
-        return;
-      }
-
-      editing?.open.setAttribute('aria-expanded', 'false');
-      editing = heading;
-      title.setText(`Filter ${heading.label}`);
-      const filter = state.filters.get(heading.key);
-      editingEnabled = filter?.enabled ?? true;
-      mode.value = filter?.type ?? 'text';
-      search.value = filter?.type === 'text' ? filter.text : '';
-      search.hidden = mode.value !== 'text';
-      if (!alreadyOpen) popup.showPopover();
-      heading.open.setAttribute('aria-expanded', 'true');
-      positionPopup();
-      if (search.hidden) {
-        mode.focus();
-      } else {
-        search.focus();
-        search.select();
-      }
-    });
+    component.registerDomEvent(heading.open, 'click', () => filterPopup.toggleFor(heading));
     component.registerDomEvent(heading.toggle, 'click', () => {
       const filter = state.filters.get(heading.key);
       if (!filter) return;
@@ -329,57 +402,16 @@ export function createColumnControls(
     });
     component.registerDomEvent(heading.clear, 'click', () => {
       setFilter(heading.key);
-      if (editing === heading) popup.hidePopover();
+      filterPopup.closeFor(heading);
       heading.open.focus();
     });
   }
 
-  const applyEditingFilter = () => {
-    if (!editing) return;
-    const type = mode.value;
-    const enabled = state.filters.get(editing.key)?.enabled ?? editingEnabled;
-    editingEnabled = enabled;
-    if (type === 'present' || type === 'empty') {
-      setFilter(editing.key, { type, enabled });
-    } else {
-      const text = search.value.trim();
-      setFilter(editing.key, text ? { type: 'text', text, enabled } : undefined);
-    }
-  };
-  component.registerDomEvent(mode, 'change', () => {
-    search.hidden = mode.value !== 'text';
-    applyEditingFilter();
-    if (!search.hidden) search.focus();
-  });
-  component.registerDomEvent(search, 'input', applyEditingFilter);
-  component.registerDomEvent(popup, 'keydown', (event) => {
-    if (event.key !== 'Escape' || event.isComposing) return;
-    event.preventDefault();
-    event.stopPropagation();
-    popup.hidePopover();
-    editing?.open.focus();
-  });
-  component.registerDomEvent(search, 'keydown', (event) => {
-    if (event.key !== 'Enter' || event.isComposing) return;
-    event.preventDefault();
-    popup.hidePopover();
-    editing?.open.focus();
-  });
-  component.registerDomEvent(popup, 'toggle', () => {
-    if (popup.matches(':popover-open')) return;
-    editing?.open.setAttribute('aria-expanded', 'false');
-    editing = undefined;
-  });
-  component.registerDomEvent(scroll, 'scroll', positionPopup);
-  component.registerDomEvent(scroll.win, 'resize', positionPopup);
-
-  return (next) => {
+  return (next, isSaving) => {
     const previousSort = state.sort;
     state = next;
-    const saving = scroll.hasClass('is-saving-column-state');
-    mode.disabled = saving;
-    search.disabled = saving;
-    if (saving && popup.matches(':popover-open')) popup.hidePopover();
+    saving = isSaving;
+    filterPopup.setDisabled(saving);
     for (const heading of headings) {
       const change = state.columnWidthChanges?.get(heading.key);
       heading.applyWidth(change === undefined ? (savedWidths?.get(heading.key) ?? null) : change);

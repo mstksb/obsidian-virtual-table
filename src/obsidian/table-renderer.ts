@@ -1,7 +1,13 @@
 import { MarkdownRenderer, Menu, Modal } from 'obsidian';
 import type { App, Component } from 'obsidian';
 import type { SourceSelection } from '../source/position';
-import { ITEM_COLUMN, ROW_NUMBER_COLUMN, sameFilters, sameSort } from '../table/display-state';
+import {
+  ITEM_COLUMN,
+  retainDisplayState,
+  ROW_NUMBER_COLUMN,
+  sameFilters,
+  sameSort,
+} from '../table/display-state';
 import type { ColumnKey, TableDisplayState } from '../table/display-state';
 import type { TableSnapshot } from '../table/table-data';
 import { createColumnControls } from './table-controls';
@@ -16,7 +22,7 @@ export interface RenderedTable {
   readonly refreshButton: HTMLButtonElement;
   readonly saveColumnStateButton: HTMLButtonElement;
   readonly refreshStatus: HTMLElement;
-  applyDisplayState(state: TableDisplayState): void;
+  applyDisplayState(state: TableDisplayState, saving: boolean): void;
 }
 
 interface TableRenderContext {
@@ -165,22 +171,22 @@ export async function renderTable(
     columnState?.widths,
   );
   const columnKeys = new Set(headings.map(({ key }) => key));
-  const savedSort = columnState?.sort.filter(({ column }) => columnKeys.has(column));
-  const savedFilters = new Map(
-    [...(columnState?.filters ?? [])].filter(([column]) => columnKeys.has(column)),
+  const savedDisplayState = retainDisplayState(
+    columnState,
+    columns.map(({ key }) => key),
   );
   let displayState: TableDisplayState = { filters: new Map() };
-  const applyDisplayState = (next: TableDisplayState) => {
+  const applyDisplayState = (next: TableDisplayState, saving: boolean) => {
     displayState = next;
-    applyColumnControls(next);
-    const saving = scroll.hasClass('is-saving-column-state');
+    scroll.toggleClass('is-saving-column-state', saving);
+    applyColumnControls(next, saving);
     saveColumnStateButton.disabled =
       saving ||
       !(
         columnStateNeedsRewrite ||
         next.columnWidthChanges?.size ||
-        !sameSort(next.sort, savedSort) ||
-        !sameFilters(next.filters, savedFilters)
+        !sameSort(next.sort, savedDisplayState.sort) ||
+        !sameFilters(next.filters, savedDisplayState.filters)
       );
     clearWidthsButton.disabled =
       saving ||

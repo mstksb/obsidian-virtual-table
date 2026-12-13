@@ -1,8 +1,13 @@
 import { Component, ItemView, Notice } from 'obsidian';
 import type { WorkspaceLeaf } from 'obsidian';
 import type { SourceSelection } from '../source/position';
-import { retainDisplayState, sameFilter, sameFilters, sameSort } from '../table/display-state';
-import type { ColumnFilter, ColumnKey, TableDisplayState } from '../table/display-state';
+import {
+  getColumnStateChanges,
+  retainDisplayState,
+  sameFilters,
+  sameSort,
+} from '../table/display-state';
+import type { TableDisplayState } from '../table/display-state';
 import { parseTable } from '../table/parse-table';
 import type { ParseTable, TableSnapshot } from '../table/table-data';
 import { readSourceNote, saveColumnState } from './source-note';
@@ -85,7 +90,7 @@ export class VirtualTableView extends ItemView {
       state,
       table.current.snapshot.data.columns.map(({ key }) => key),
     );
-    table.current.rendered.applyDisplayState(displayState);
+    table.current.rendered.applyDisplayState(displayState, this.savingColumnState);
     table.current = { ...table.current, displayState };
   }
 
@@ -200,7 +205,7 @@ export class VirtualTableView extends ItemView {
     const current = this.displayedTable;
     if (!current || this.savingColumnState) return;
 
-    const { saveColumnStateButton, refreshButton, scroll } = current.rendered;
+    const { saveColumnStateButton, refreshButton } = current.rendered;
     if (saveColumnStateButton.disabled || refreshButton.disabled) return;
 
     const { data } = current.snapshot;
@@ -208,21 +213,16 @@ export class VirtualTableView extends ItemView {
       data.columnState,
       data.columns.map(({ key }) => key),
     );
-    const { filters, sort, columnWidthChanges } = current.displayState;
-    const widthChanges = columnWidthChanges ?? new Map<ColumnKey, number | null>();
-    const sortChange = sameSort(sort, baseline.sort) ? undefined : (sort ?? []);
-    const filterChanges = new Map<ColumnKey, ColumnFilter | null>();
-    for (const key of new Set([...filters.keys(), ...baseline.filters.keys()])) {
-      const value = filters.get(key);
-      if (!sameFilter(value, baseline.filters.get(key))) filterChanges.set(key, value ?? null);
-    }
+    const { widthChanges, sortChange, filterChanges } = getColumnStateChanges(
+      current.displayState,
+      baseline,
+    );
 
     this.savingColumnState = true;
     refreshButton.disabled = true;
-    scroll.addClass('is-saving-column-state');
     let saved = false;
     try {
-      current.rendered.applyDisplayState(current.displayState);
+      current.rendered.applyDisplayState(current.displayState, true);
       await saveColumnState(
         this.app,
         current.source,
@@ -257,11 +257,10 @@ export class VirtualTableView extends ItemView {
       }
     } finally {
       this.savingColumnState = false;
-      scroll.removeClass('is-saving-column-state');
-      refreshButton.disabled = false;
       const displayed = this.displayedTable;
-      if (displayed?.rendered === current.rendered) {
-        displayed.rendered.applyDisplayState(displayed.displayState);
+      if (displayed) {
+        displayed.rendered.refreshButton.disabled = false;
+        displayed.rendered.applyDisplayState(displayed.displayState, false);
       }
     }
   }
@@ -325,7 +324,8 @@ export class VirtualTableView extends ItemView {
         },
         columnKeys,
       );
-      rendered.applyDisplayState(displayState);
+      rendered.refreshButton.disabled = this.savingColumnState;
+      rendered.applyDisplayState(displayState, this.savingColumnState);
       if (this.pendingUpdate !== update || !this.contentEl.isConnected) {
         return false;
       }

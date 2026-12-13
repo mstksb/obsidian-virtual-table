@@ -57,6 +57,18 @@ export interface TableDisplayState {
   readonly columnWidthChanges?: ReadonlyMap<ColumnKey, number | null>;
 }
 
+export function getColumnStateChanges(current: TableDisplayState, saved: TableDisplayState) {
+  const { filters, sort, columnWidthChanges } = current;
+  const widthChanges = columnWidthChanges ?? new Map<ColumnKey, number | null>();
+  const sortChange = sameSort(sort, saved.sort) ? undefined : (sort ?? []);
+  const filterChanges = new Map<ColumnKey, ColumnFilter | null>();
+  for (const key of new Set([...filters.keys(), ...saved.filters.keys()])) {
+    const filter = filters.get(key);
+    if (!sameFilter(filter, saved.filters.get(key))) filterChanges.set(key, filter ?? null);
+  }
+  return { widthChanges, sortChange, filterChanges };
+}
+
 export function retainDisplayState(
   current: TableDisplayState | undefined,
   columns: readonly string[],

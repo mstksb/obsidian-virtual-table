@@ -132,7 +132,15 @@ export function renderedPointAt(
   point: SourcePosition,
   edge: Edge,
 ): SelectionPoint | undefined {
-  const matches = matchText(root, source.text);
+  return renderedPointFromMatches(matchText(root, source.text), source, point, edge);
+}
+
+function renderedPointFromMatches(
+  matches: readonly TextMatch[],
+  source: SourceText,
+  point: SourcePosition,
+  edge: Edge,
+): SelectionPoint | undefined {
   const lines = source.text.split('\n');
   const line = point.line - source.start.line;
   let offset = line < 0 ? 0 : Math.max(0, point.ch - (line === 0 ? source.start.ch : 0));
@@ -169,9 +177,12 @@ export function selectSourceRange(
   source: SourceText,
   range: SourceSelection,
 ): Range | undefined {
-  const start = renderedPointAt(root, source, range.from, 'start');
+  const matches = matchText(root, source.text);
+  const start = renderedPointFromMatches(matches, source, range.from, 'start');
   if (!start) return;
-  const end = range.to ? (renderedPointAt(root, source, range.to, 'end') ?? start) : start;
+  const end = range.to
+    ? (renderedPointFromMatches(matches, source, range.to, 'end') ?? start)
+    : start;
   return setRenderedSelection(start, end);
 }
 

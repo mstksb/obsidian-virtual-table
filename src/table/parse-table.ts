@@ -24,11 +24,10 @@ export function editColumnState(
   filterChanges?: ReadonlyMap<ColumnKey, ColumnFilter | null>,
 ): { from: number; to: number; text: string } | undefined {
   const lines = markdown.split(/\r?\n/);
-  const source = readSource(lines, undefined);
-  if (source?.definition.name !== tableTitle)
+  const definition = findTableCallout(lines);
+  if (definition?.name !== tableTitle)
     throw new Error('The source callout has changed. Refresh the table.');
 
-  const { definition } = source;
   const block = readColumnState(definition.lines);
   const widths = new Map(block?.state.widths);
   const filters = new Map(block?.state.filters);
@@ -60,10 +59,10 @@ export function editColumnState(
 
 export function parseTable(markdown: string, cursorLine?: number): TableData | undefined {
   const lines = markdown.split(/\r?\n/);
-  const source = readSource(lines, cursorLine);
-  if (!source) return;
+  const definition = findTableCallout(lines, cursorLine);
+  if (!definition) return;
 
-  const { definition, headings } = source;
+  const headings = readHeadings(lines, definition.line + definition.lines.length + 1);
   const { itemLevel, columnGlobs } = readDefinition(definition.lines);
   const columns = new Map<string, TableColumn>();
   const rows: TableRow[] = [];
@@ -196,26 +195,15 @@ function childSettings(lines: string[], parent: number): string[] {
   return children;
 }
 
-function readSource(
-  lines: string[],
-  cursorLine: number | undefined,
-): { definition: Definition; headings: Heading[] } | undefined {
-  let definition: Definition | undefined;
-  let readingDefinition = false;
-  const headings: Heading[] = [];
+function* markdownLines(
+  lines: readonly string[],
+  startLine: number,
+): Generator<[line: number, text: string]> {
   let fence: string | undefined;
   let inComment = false;
 
-  for (const [line, text] of lines.entries()) {
-    if (definition && readingDefinition) {
-      const quoted = /^ {0,3}>[ \t]?(.*)$/.exec(text)?.[1];
-      if (quoted !== undefined) {
-        definition.lines.push(quoted);
-        continue;
-      }
-      readingDefinition = false;
-    }
-
+  for (let line = startLine; line < lines.length; line++) {
+    const text = lines[line] ?? '';
     if (fence) {
       const closing = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(text)?.[1];
       if (closing && closing[0] === fence[0] && closing.length >= fence.length) fence = undefined;
@@ -236,16 +224,30 @@ function readSource(
       continue;
     }
 
-    if (!definition) {
-      if (cursorLine !== undefined && line > cursorLine) return undefined;
-      const name = /^ {0,3}>[ \t]*\[!vt-([^\]\s]+)\][+-]?(?:[ \t].*)?$/i.exec(text)?.[1];
-      if (name) {
-        definition = { name, line, lines: [] };
-        readingDefinition = true;
-      }
-      continue;
-    }
+    yield [line, text];
+  }
+}
 
+function findTableCallout(lines: readonly string[], cursorLine?: number): Definition | undefined {
+  for (const [line, text] of markdownLines(lines, 0)) {
+    if (cursorLine !== undefined && line > cursorLine) return;
+    const name = /^ {0,3}>[ \t]*\[!vt-([^\]\s]+)\][+-]?(?:[ \t].*)?$/i.exec(text)?.[1];
+    if (!name) continue;
+
+    const settings: string[] = [];
+    for (let next = line + 1; next < lines.length; next++) {
+      const quoted = /^ {0,3}>[ \t]?(.*)$/.exec(lines[next] ?? '')?.[1];
+      if (quoted === undefined) break;
+      settings.push(quoted);
+    }
+    return { name, line, lines: settings };
+  }
+  return undefined;
+}
+
+function readHeadings(lines: readonly string[], startLine: number): Heading[] {
+  const headings: Heading[] = [];
+  for (const [line, text] of markdownLines(lines, startLine)) {
     const atx = /^ {0,3}(#{1,6})(?:[ \t]+|$)(.*)$/.exec(text);
     if (atx?.[1] !== undefined) {
       const title = (atx[2] ?? '').replace(/(?:^|[ \t])#+[ \t]*$/, '').trim();
@@ -257,5 +259,5 @@ function readSource(
     }
   }
 
-  return definition ? { definition, headings } : undefined;
+  return headings;
 }
