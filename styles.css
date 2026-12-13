@@ -92,7 +92,6 @@
 
 .virtual-table-scroll > table > tbody > tr > :nth-child(-n + 2) {
   background-color: var(--background-primary);
-  background-color: color-mix(in srgb, var(--background-primary) 95%, var(--interactive-accent));
 }
 
 .virtual-table-scroll > table > :is(thead, tbody) > tr > :first-child {
@@ -113,7 +112,20 @@
   border-block-start-width: 1px;
   border-block-end-width: 3px;
   background-color: var(--background-secondary);
-  background-color: color-mix(in srgb, var(--background-secondary) 92%, var(--interactive-accent));
+}
+
+@supports (background-color: color-mix(in srgb, black, white)) {
+  .virtual-table-scroll > table > tbody > tr > :nth-child(-n + 2) {
+    background-color: color-mix(in srgb, var(--background-primary) 95%, var(--interactive-accent));
+  }
+
+  .virtual-table-scroll > table > thead > tr > th {
+    background-color: color-mix(
+      in srgb,
+      var(--background-secondary) 92%,
+      var(--interactive-accent)
+    );
+  }
 }
 
 .virtual-table-scroll > table > thead > tr > th:nth-child(-n + 2) {

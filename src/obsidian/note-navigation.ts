@@ -2,6 +2,7 @@ import { MarkdownView } from 'obsidian';
 import type { App, Editor, MarkdownPostProcessorContext, TFile, WorkspaceLeaf } from 'obsidian';
 import type { SourcePosition, SourceSelection } from '../source/position';
 import {
+  caretPointAt,
   centerRenderedRange,
   comparePositions,
   endOfSource,
@@ -92,14 +93,9 @@ export class NoteNavigation {
     const selection = readTextSelection(preview, event);
     if (selection) return this.previewSelection(preview, file, selection);
 
-    const range = preview.ownerDocument.caretRangeFromPoint(event.clientX, event.clientY);
-    if (!range || !preview.contains(range.startContainer)) return;
-    const from = this.previewSourcePosition(
-      preview,
-      file,
-      { node: range.startContainer, offset: range.startOffset },
-      'start',
-    );
+    const point = caretPointAt(preview, event);
+    if (!point) return;
+    const from = this.previewSourcePosition(preview, file, point, 'start');
     return from && { from };
   }
 

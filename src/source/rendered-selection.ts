@@ -40,6 +40,12 @@ function selectionPoint(container: Node, offset: number, edge: Edge): SelectionP
   };
 }
 
+export function caretPointAt(root: HTMLElement, event: MouseEvent): SelectionPoint | undefined {
+  const caret = root.ownerDocument.caretPositionFromPoint?.(event.clientX, event.clientY);
+  if (!caret || !root.contains(caret.offsetNode)) return;
+  return { node: caret.offsetNode, offset: caret.offset };
+}
+
 export function readTextSelection(root: HTMLElement, at?: MouseEvent): TextSelection | undefined {
   const selection = root.ownerDocument.getSelection();
   if (!selection?.rangeCount || selection.isCollapsed) return;

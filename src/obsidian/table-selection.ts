@@ -3,6 +3,7 @@ import { ITEM_COLUMN, ROW_NUMBER_COLUMN } from '../table/display-state';
 import type { ColumnKey } from '../table/display-state';
 import type { SourcePosition, SourceSelection } from '../source/position';
 import {
+  caretPointAt,
   centerRenderedRange,
   comparePositions,
   endOfSource,
@@ -153,11 +154,7 @@ export class TableSelection {
       this.locations.find((item) => cell.contains(item.element));
     if (!location) return;
 
-    const range = this.scroll.ownerDocument.caretRangeFromPoint(event.clientX, event.clientY);
-    const pointAtClick =
-      range && location.element.contains(range.startContainer)
-        ? { node: range.startContainer, offset: range.startOffset }
-        : undefined;
+    const pointAtClick = caretPointAt(location.element, event);
     const target = pointAtClick && this.jumpTargetFromPoint(pointAtClick, 'start');
     return target ?? { location, selection: { from: location.heading } };
   }
