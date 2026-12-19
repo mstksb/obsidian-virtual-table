@@ -105,6 +105,8 @@ Virtual Table is licensed under `GPL-3.0-only`. See [LICENSE](LICENSE) for the f
 
 ## Documentation and updates
 
+Before changing the project, check the documents below that relate to the change. Find the relevant sections by their headings instead of reading each document in full, and widen the scope when a review or an impact check needs more context.
+
 | Document                           | Purpose and when to update it                                                                             |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | [README.md](README.md)             | Installation, quick start, and usage. Update when plugin behavior or setup changes.                       |

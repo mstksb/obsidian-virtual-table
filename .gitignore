@@ -5,3 +5,4 @@ coverage/
 .skill-logs/
 .DS_Store
 *.log
+/.branch-using/
